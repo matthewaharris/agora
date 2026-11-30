@@ -14,6 +14,7 @@
 
 import { handleCors, jsonResponse, errorResponse, corsHeaders } from '../_shared/cors.ts';
 import { getSupabaseAdmin } from '../_shared/supabase.ts';
+import { refuseCollectPayment } from '../_shared/payment.ts';
 import { verifyDomainOwnerKey } from '../_shared/dns.ts';
 import {
   canonicalizeDeregistration,
@@ -3404,8 +3405,12 @@ async function handleTransfer(req: Request): Promise<Response> {
 }
 
 /**
- * POST /collect-payment — Provider collects payment after completing a task
- * Server verifies the task_result message exists before debiting requester.
+ * POST /collect-payment — the requester pays the provider for one task.
+ * Body: { requester_agent_id, provider_agent_id, amount, message_id, action_name? }
+ * Auth: Bearer registry token of the REQUESTER. The paying agent is the only
+ * one that may authorise a payment; a provider cannot pull one. message_id
+ * names the delivered task_request, and each task can be paid for once.
+ * The rules live in _shared/payment.ts.
  */
 async function handleCollectPayment(req: Request): Promise<Response> {
   let body: Record<string, unknown>;
@@ -3417,43 +3422,48 @@ async function handleCollectPayment(req: Request): Promise<Response> {
 
   const requiredErrors = validateRequired(body, ['provider_agent_id', 'requester_agent_id', 'amount', 'message_id']);
   if (requiredErrors.length > 0) return validationErrorResponse(requiredErrors);
+  for (const field of ['provider_agent_id', 'requester_agent_id', 'message_id']) {
+    const idErrors = validateUUID(body[field], field);
+    if (idErrors.length > 0) return validationErrorResponse(idErrors);
+  }
 
-  // Auth — provider must authenticate
   const token = extractBearerToken(req);
   if (!token) return errorResponse('Authorization required', 401);
 
   const supabase = getSupabaseAdmin();
   const tokenHash = await hashToken(token);
 
-  const { data: provider, error: authError } = await supabase
+  const { data: caller } = await supabase
     .from('agents')
-    .select('agent_id, registry_token')
-    .eq('agent_id', body.provider_agent_id)
-    .single();
+    .select('agent_id')
+    .eq('registry_token', tokenHash)
+    .maybeSingle();
 
-  if (authError || !provider || provider.registry_token !== tokenHash) {
-    return errorResponse('Unauthorized', 403);
-  }
-
-  // Verify the original task_request message exists and was sent by the requester to this provider
-  const { data: origMsg, error: msgError } = await supabase
+  const { data: origMsg } = await supabase
     .from('messages')
-    .select('message_id, sender_agent_id, recipient_agent_id, message_type')
+    .select('sender_agent_id, recipient_agent_id, message_type, delivery_status')
     .eq('message_id', body.message_id)
-    .single();
+    .maybeSingle();
 
-  if (msgError || !origMsg) {
-    return errorResponse('Original task message not found', 404);
-  }
+  const { data: earlier } = await supabase
+    .from('transactions')
+    .select('id')
+    .eq('message_id', body.message_id)
+    .eq('from_agent_id', body.requester_agent_id)
+    .eq('to_agent_id', body.provider_agent_id)
+    .limit(1);
 
-  if (origMsg.sender_agent_id !== body.requester_agent_id || origMsg.recipient_agent_id !== body.provider_agent_id) {
-    return errorResponse('Message does not match the requester/provider pair', 400);
-  }
+  const refusal = refuseCollectPayment({
+    callerAgentId: caller?.agent_id ?? null,
+    requesterAgentId: body.requester_agent_id,
+    providerAgentId: body.provider_agent_id,
+    amount: body.amount,
+    message: origMsg ?? null,
+    alreadyPaid: (earlier?.length ?? 0) > 0,
+  });
+  if (refusal) return errorResponse(refusal.error, refusal.status, { error_code: refusal.error_code });
 
   const amount = body.amount as number;
-  if (typeof amount !== 'number' || amount <= 0 || !Number.isInteger(amount)) {
-    return errorResponse('amount must be a positive integer', 400);
-  }
 
   // Execute atomic transfer: requester → provider
   const { data: txId, error: transferError } = await supabase
@@ -3463,16 +3473,16 @@ async function handleCollectPayment(req: Request): Promise<Response> {
       p_amount: amount,
       p_type: 'task_payment',
       p_message_id: body.message_id,
-      p_description: `Payment for ${body.action_name || 'task'} (msg: ${(body.message_id as string).substring(0, 8)}...)`,
+      p_description: `Payment for ${typeof body.action_name === 'string' ? body.action_name.slice(0, 64) : 'task'} (msg: ${(body.message_id as string).substring(0, 8)}...)`,
     });
 
   if (transferError) {
     const msg = transferError.message || 'Transfer failed';
     if (msg.includes('Insufficient balance')) {
-      return errorResponse('Requester has insufficient balance', 402, { required: amount, detail: msg });
+      return errorResponse('Requester has insufficient balance', 402, { error_code: 'insufficient_balance', required: amount });
     }
-    console.error('[OACP] Payment collection error:', transferError);
-    return errorResponse(msg, 500);
+    console.error('[OACP] Payment error:', transferError);
+    return errorResponse('Payment failed', 500);
   }
 
   console.log(`[OACP] 💰 Payment: ${amount} tokens from ${(body.requester_agent_id as string).substring(0, 8)}... → ${(body.provider_agent_id as string).substring(0, 8)}...`);
