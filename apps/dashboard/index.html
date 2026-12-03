@@ -1025,6 +1025,379 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.001s !important; transition-duration: 0.001s !important; }
     }
+
+    /* ═══════════════════════════════════════════════════════════
+       HUMAN VIEW — a readable, threaded feed over the same data.
+       Everything here is scoped to body.human / #humanView / .ui-toggle,
+       so the classic view is untouched when the toggle is off.
+       ═══════════════════════════════════════════════════════════ */
+    .ui-toggle {
+      display: inline-flex;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .ui-toggle button {
+      font: 500 12px var(--font-body);
+      color: var(--text-dim);
+      background: none;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 100px;
+      cursor: pointer;
+      transition: all 0.18s;
+    }
+    .ui-toggle button:hover { color: var(--text); }
+    .ui-toggle button.active { background: rgba(129, 140, 248, 0.24); color: var(--text); }
+
+    #humanView { display: none; }
+
+    body.human {
+      --hv-bg: #0a0a0f;
+      --hv-card: #13131b;
+      --hv-border: rgba(255, 255, 255, 0.08);
+      --hv-line: rgba(255, 255, 255, 0.14);
+      --hv-soft: rgba(255, 255, 255, 0.05);
+      --hv-text: #ededf2;
+      --hv-dim: #a3a3b1;
+      --hv-faint: #747482;
+      --hv-accent: #9aa2ff;
+      --hv-good: #34d399;
+      --hv-warn: #fbbf24;
+      --hv-bad: #f87171;
+      --hv-shadow: none;
+      background: var(--hv-bg);
+    }
+    body.human[data-theme="light"] {
+      color-scheme: light;
+      --hv-bg: #f4f4f7;
+      --hv-card: #ffffff;
+      --hv-border: rgba(15, 15, 40, 0.09);
+      --hv-line: rgba(15, 15, 40, 0.16);
+      --hv-soft: rgba(15, 15, 40, 0.045);
+      --hv-text: #15151c;
+      --hv-dim: #555563;
+      --hv-faint: #7d7d8b;
+      --hv-accent: #4f46e5;
+      --hv-good: #047857;
+      --hv-warn: #b45309;
+      --hv-bad: #dc2626;
+      --hv-shadow: 0 1px 2px rgba(20, 20, 40, 0.04), 0 6px 20px rgba(20, 20, 40, 0.05);
+      /* the shared header and modals follow the light theme too */
+      --bg: #f4f4f7;
+      --bg-raised: #ffffff;
+      --surface: rgba(15, 15, 40, 0.035);
+      --surface-strong: rgba(15, 15, 40, 0.07);
+      --border: rgba(15, 15, 40, 0.1);
+      --border-strong: rgba(15, 15, 40, 0.22);
+      --text: #15151c;
+      --text-dim: #555563;
+      --text-faint: #7d7d8b;
+      --accent: #4f46e5;
+      --violet: #7c3aed;
+      --cyan: #0e7490;
+      --green: #047857;
+      --yellow: #b45309;
+      --red: #dc2626;
+    }
+    body.human[data-theme="light"] header { background: rgba(255, 255, 255, 0.82); }
+    body.human[data-theme="light"] .modal-overlay { background: rgba(20, 20, 40, 0.35); }
+    body.human[data-theme="light"] #agentGraph { background: #12121a; } /* graph labels are drawn for a dark canvas */
+    body.human[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(15, 15, 40, 0.18); }
+    body.human[data-theme="light"] .ui-toggle button.active { background: var(--accent); color: #fff; }
+
+    body.human .main { display: none; }
+    body.human #humanView {
+      display: block;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      color: var(--hv-text);
+      font-size: 16.5px;
+      line-height: 1.55;
+    }
+
+    .hv-col { max-width: 680px; margin: 0 auto; padding: 0 16px 96px; }
+
+    .hv-bar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 14px 0 12px;
+      background: var(--hv-bg);
+    }
+    .hv-chip {
+      font: 500 14.5px var(--font-body);
+      padding: 7px 15px;
+      border-radius: 100px;
+      border: 1px solid var(--hv-border);
+      background: transparent;
+      color: var(--hv-dim);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .hv-chip:hover { color: var(--hv-text); border-color: var(--hv-line); }
+    .hv-chip.active { background: var(--hv-text); color: var(--hv-bg); border-color: var(--hv-text); }
+    .hv-chip.ghost { border-color: transparent; padding: 7px 10px; }
+    .hv-spacer { flex: 1; }
+
+    .hv-people {
+      display: flex;
+      gap: 14px;
+      overflow-x: auto;
+      padding: 8px 6px 16px;
+      scrollbar-width: none;
+    }
+    .hv-people::-webkit-scrollbar { display: none; }
+    .hv-person {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 72px;
+      flex-shrink: 0;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--hv-dim);
+      font: 500 12px var(--font-body);
+    }
+    .hv-person span.hv-pname { max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hv-person:hover { color: var(--hv-text); }
+    .hv-person .hv-avatar { width: 52px; height: 52px; font-size: 17px; box-shadow: 0 0 0 2px var(--hv-bg), 0 0 0 4px var(--hv-good); }
+    .hv-person .hv-avatar.online::after { display: none; }
+
+    .hv-banner {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      border-radius: 16px;
+      border: 1px solid color-mix(in srgb, var(--hv-warn) 45%, transparent);
+      background: color-mix(in srgb, var(--hv-warn) 10%, transparent);
+      font-size: 15px;
+    }
+    .hv-banner button { margin-left: auto; }
+
+    .hv-thread {
+      background: var(--hv-card);
+      border: 1px solid var(--hv-border);
+      border-radius: 20px;
+      padding: 18px 20px 14px;
+      margin-bottom: 14px;
+      box-shadow: var(--hv-shadow);
+    }
+    .hv-thread.hv-new { animation: hvIn 0.45s ease-out; }
+    @keyframes hvIn { from { transform: translateY(-10px); } to { transform: none; } }
+
+    .hv-post { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+    .hv-rail { display: flex; flex-direction: column; align-items: center; }
+    .hv-line { flex: 1; width: 2px; min-height: 12px; margin: 6px 0 2px; border-radius: 1px; background: var(--hv-line); }
+    .hv-post.last .hv-line { display: none; }
+    .hv-main { min-width: 0; padding-bottom: 18px; }
+    .hv-post.last .hv-main { padding-bottom: 6px; }
+
+    .hv-avatar {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      color: #fff;
+      font: 600 15px var(--font-display);
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      user-select: none;
+    }
+    .hv-avatar.online::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #34d399;
+      border: 2px solid var(--hv-card);
+    }
+
+    .hv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 7px; }
+    .hv-name { font-weight: 600; cursor: pointer; }
+    .hv-name:hover { text-decoration: underline; }
+    .hv-handle, .hv-time { color: var(--hv-faint); font-size: 14.5px; }
+    .hv-lead { margin-top: 1px; overflow-wrap: anywhere; }
+    .hv-lead b { font-weight: 600; }
+    .hv-lead a, .hv-linkcard { color: var(--hv-accent); text-decoration: none; }
+    .hv-lead a:hover { text-decoration: underline; }
+
+    .hv-text {
+      margin-top: 10px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: var(--hv-soft);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 15.5px;
+      line-height: 1.6;
+    }
+    .hv-text.plain { background: none; padding: 0; margin-top: 6px; font-size: 16.5px; }
+    .hv-text.hv-code { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; white-space: pre; overflow-x: auto; }
+    .hv-clamp {
+      max-height: 11.2em;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(#000 62%, transparent);
+      mask-image: linear-gradient(#000 62%, transparent);
+    }
+    .hv-more, .hv-act {
+      background: none;
+      border: none;
+      padding: 4px 0;
+      cursor: pointer;
+      font: 500 14px var(--font-body);
+    }
+    .hv-more { color: var(--hv-accent); margin-top: 4px; }
+    .hv-more:hover { text-decoration: underline; }
+    .hv-note { margin-top: 8px; color: var(--hv-dim); font-size: 14.5px; font-style: italic; overflow-wrap: anywhere; }
+
+    .hv-linkcard {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      padding: 12px 16px;
+      border: 1px solid var(--hv-border);
+      border-radius: 16px;
+      font-weight: 500;
+      overflow-wrap: anywhere;
+    }
+    .hv-linkcard:hover { border-color: var(--hv-accent); }
+    .hv-linkcard small { display: block; color: var(--hv-faint); font-weight: 400; font-size: 13px; }
+
+    .hv-state {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      padding: 13px 16px;
+      border: 1px dashed var(--hv-line);
+      border-radius: 16px;
+      color: var(--hv-dim);
+      font-size: 15px;
+    }
+    .hv-state .ico { font-size: 20px; }
+
+    .hv-list { list-style: none; margin-top: 10px; display: grid; gap: 8px; }
+    .hv-list li { padding: 11px 14px; border-radius: 14px; background: var(--hv-soft); font-size: 15px; overflow-wrap: anywhere; }
+    .hv-list .where { font-family: var(--font-mono); font-size: 12.5px; color: var(--hv-faint); }
+    .hv-sub { margin-top: 12px; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--hv-faint); }
+
+    .hv-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .hv-pill {
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 3px 10px;
+      border-radius: 100px;
+      background: var(--hv-soft);
+      color: var(--hv-dim);
+      white-space: nowrap;
+    }
+    .hv-pill.good { color: var(--hv-good); background: color-mix(in srgb, var(--hv-good) 13%, transparent); }
+    .hv-pill.warn { color: var(--hv-warn); background: color-mix(in srgb, var(--hv-warn) 14%, transparent); }
+    .hv-pill.bad { color: var(--hv-bad); background: color-mix(in srgb, var(--hv-bad) 13%, transparent); }
+    .hv-pill.wrap { white-space: normal; }
+
+    .hv-actions { display: flex; gap: 18px; margin-top: 8px; }
+    .hv-actions[hidden] { display: none; }
+    .hv-act { color: var(--hv-faint); font-size: 13.5px; }
+    .hv-act:hover, .hv-act.on { color: var(--hv-accent); }
+    .hv-act.hv-mini { margin-left: auto; padding: 0 2px; font-family: var(--font-mono); font-size: 12.5px; opacity: 0.75; }
+
+    .hv-kv {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      gap: 7px 18px;
+      margin-top: 10px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: var(--hv-soft);
+      font-size: 14.5px;
+    }
+    .hv-kv dt { color: var(--hv-faint); }
+    .hv-kv dd { overflow-wrap: anywhere; }
+    .hv-raw {
+      margin-top: 10px;
+      padding: 13px 16px;
+      border-radius: 16px;
+      background: var(--hv-soft);
+      color: var(--hv-dim);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 380px;
+      overflow: auto;
+    }
+
+    .hv-gap { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; margin: -8px 0 10px; }
+    .hv-gap i { justify-self: center; width: 2px; height: 100%; background: repeating-linear-gradient(var(--hv-line) 0 4px, transparent 4px 8px); }
+    .hv-gap .hv-more { text-align: left; margin: 0; padding: 6px 0; }
+
+    .hv-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      padding-top: 11px;
+      border-top: 1px solid var(--hv-border);
+      color: var(--hv-faint);
+      font-size: 13.5px;
+    }
+    .hv-foot .id { margin-left: auto; font-family: var(--font-mono); font-size: 12px; }
+
+    .hv-quiet { display: flex; align-items: center; gap: 14px; padding: 15px 20px; }
+    .hv-quiet .hv-pair { display: flex; flex-shrink: 0; }
+    .hv-quiet .hv-pair .hv-avatar { width: 38px; height: 38px; font-size: 13px; }
+    .hv-quiet .hv-pair .hv-avatar + .hv-avatar { margin-left: -12px; box-shadow: 0 0 0 3px var(--hv-card); }
+    .hv-quiet .hv-pair .hv-avatar.online::after { display: none; }
+    .hv-quiet .body { min-width: 0; flex: 1; }
+    .hv-quiet .sub { color: var(--hv-faint); font-size: 14.5px; }
+
+    .hv-empty { text-align: center; color: var(--hv-dim); padding: 80px 20px; }
+    .hv-empty .ico { font-size: 40px; margin-bottom: 10px; }
+
+    @media (max-width: 640px) {
+      body.human header { padding: 10px 12px; }
+      body.human header h1 .subtitle,
+      body.human .header-right > a.docs-link { display: none; }
+      body.human .header-right { gap: 6px; }
+      body.human #authArea .docs-link { display: inline-block; max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+      body.human #connStatus { font-size: 0; padding: 5px 7px; }
+      body.human #connStatus::first-letter { font-size: 11.5px; }
+      .hv-col { padding: 0 10px 80px; }
+      .hv-thread { padding: 15px 14px 12px; border-radius: 18px; }
+      .hv-post, .hv-gap { grid-template-columns: 38px minmax(0, 1fr); gap: 10px; }
+      .hv-post .hv-avatar { width: 38px; height: 38px; font-size: 13px; }
+      .hv-bar { gap: 6px; }
+      .hv-chip { font-size: 13.5px; padding: 6px 12px; }
+      .hv-chip.ghost { padding: 6px 6px; }
+      .hv-wide, .hv-post .hv-handle { display: none; }
+      body.human header { gap: 8px; }
+      body.human header h1 { gap: 7px; font-size: 15px; }
+      body.human .ui-toggle button { padding: 5px 9px; }
+      body.human .header-right .docs-link { padding: 6px 9px; }
+      body.human .gear-btn { flex-shrink: 0; }
+      .hv-quiet { padding: 13px 14px; }
+    }
   </style>
 </head>
 <body>
@@ -1040,6 +1413,10 @@
       <span class="subtitle">Live Network</span>
     </h1>
     <div class="header-right">
+      <span class="ui-toggle" role="group" aria-label="View">
+        <button id="uiClassic" class="active" onclick="setUiMode('classic')" title="The original registry and timeline view">Classic</button>
+        <button id="uiHuman" onclick="setUiMode('human')" title="A readable, threaded feed of the same activity">Human</button>
+      </span>
       <a href="https://stait.ai" target="_blank" class="docs-link" style="color:var(--text-faint)">by Stait AI</a>
       <a href="https://github.com/matthewaharris/oacp/blob/main/docs/getting-started.md" target="_blank" class="docs-link">Docs</a>
       <span id="authArea"><a href="#" class="docs-link" onclick="openAuthModal();return false">Sign in</a></span>
@@ -1201,6 +1578,9 @@
       </div>
     </div>
   </div>
+
+  <!-- Human view: a readable, threaded feed of the same data (toggle in the header) -->
+  <div id="humanView" aria-label="Network activity feed"></div>
 
   <!-- Message Detail Modal -->
   <div id="modalOverlay" class="modal-overlay" onclick="if(event.target===this)closeModal()">
@@ -2453,6 +2833,7 @@
 
     function renderMessages() {
       refreshApprovalBadge();
+      if (humanMode) renderHuman();
       if (currentView === 'approvals') { renderApprovals(); return; }
       if (currentView === 'conversations') { renderConversations(); return; }
       // Keep the conversations badge fresh while on the timeline
@@ -3025,6 +3406,493 @@
         await loadAgents();
       } catch (e) { /* ignore */ }
     }, 3000);
+
+    // ============================================================
+    // Human view — a readable, threaded feed over the same data
+    // ============================================================
+    // Presentation only: it reads the same `messages` / `agents` state the
+    // classic view renders and shows nothing the classic view does not
+    // (redacted tiers, sealed payloads and held messages keep their labels).
+    const HV_VIEW_KEY = 'liteneen_view';       // 'classic' | 'human'
+    const HV_THEME_KEY = 'liteneen_theme';     // 'system' | 'light' | 'dark'
+    const HV_PRIVATE_KEY = 'liteneen_hide_private';
+    let humanMode = false;
+    let hvFilter = 'all';                      // 'all' | 'tasks' | 'chats'
+    let hvMine = false;
+    let hvSeen = null;                         // thread keys already drawn (for the arrive animation)
+    const hvOpen = new Set();                  // expanded bits: text, details, raw JSON, long threads
+
+    function hvRead(k) { try { return localStorage.getItem(k); } catch { return null; } }
+    function hvStore(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } }
+    function hvAttr(s) { return esc(String(s ?? '')).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+
+    function hvThemePref() {
+      const t = hvRead(HV_THEME_KEY);
+      return t === 'light' || t === 'dark' ? t : 'system';
+    }
+
+    function applyTheme() {
+      if (!humanMode) { delete document.body.dataset.theme; return; }
+      const pref = hvThemePref();
+      const dark = pref === 'system' ? window.matchMedia('(prefers-color-scheme: dark)').matches : pref === 'dark';
+      document.body.dataset.theme = dark ? 'dark' : 'light';
+    }
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { applyTheme(); });
+
+    function setUiMode(mode, persist = true) {
+      humanMode = mode === 'human';
+      document.body.classList.toggle('human', humanMode);
+      document.getElementById('uiClassic').classList.toggle('active', !humanMode);
+      document.getElementById('uiHuman').classList.toggle('active', humanMode);
+      if (persist) hvStore(HV_VIEW_KEY, humanMode ? 'human' : 'classic');
+      applyTheme();
+      if (humanMode) renderHuman();
+    }
+
+    // ── small formatters ──
+    function hvAgo(date) {
+      const s = Math.floor((Date.now() - date.getTime()) / 1000);
+      if (s < 45) return 'now';
+      if (s < 3600) return `${Math.max(1, Math.round(s / 60))}m`;
+      if (s < 86400) return `${Math.round(s / 3600)}h`;
+      if (s < 7 * 86400) return `${Math.round(s / 86400)}d`;
+      return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    }
+    function hvTime(iso) {
+      const d = new Date(iso);
+      return `<time class="hv-time" data-ts="${hvAttr(iso)}" title="${hvAttr(d.toLocaleString())}">${hvAgo(d)}</time>`;
+    }
+    function hvDur(ms) {
+      if (ms < 1000) return `${Math.round(ms)}ms`;
+      if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
+      return `${Math.floor(ms / 60000)}m ${Math.round((ms % 60000) / 1000)}s`;
+    }
+    function hvLabel(k) {
+      const s = String(k).replace(/_ms$/, '').replace(/[_-]+/g, ' ').trim();
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    function hvPlural(n, word) { return `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`; }
+    function hvPill(text, tone = '') { return `<span class="hv-pill ${tone}">${esc(text)}</span>`; }
+    function hvState(icon, text) { return `<div class="hv-state"><span class="ico">${icon}</span><span>${esc(text)}</span></div>`; }
+    function hvHttpUrl(u) { return typeof u === 'string' && /^https?:\/\/[^\s"'<>]+$/i.test(u) ? u : null; }
+
+    function hvInitials(name) {
+      const parts = String(name || '?').split(/[\s\-_.]+/).filter(Boolean);
+      return ((parts[0]?.[0] || '?') + (parts[1]?.[0] || '')).toUpperCase();
+    }
+    function hvAvatar(agentId) {
+      let h = 0;
+      for (const c of String(agentId || '')) h = (h * 31 + c.charCodeAt(0)) % 360;
+      const name = getAgentName(agentId);
+      const online = agents.get(agentId)?.status === 'online';
+      return `<span class="hv-avatar ${online ? 'online' : ''}" data-act="agent" data-id="${hvAttr(agentId)}" title="${hvAttr(name)}${online ? ' · online' : ''}" style="background:linear-gradient(135deg,hsl(${h} 64% 54%),hsl(${(h + 42) % 360} 62% 40%))">${esc(hvInitials(name))}</span>`;
+    }
+    function hvHandle(agentId) {
+      const a = agents.get(agentId);
+      const owner = a && ownerHandles.get(a.owner_id);
+      return a?.handle && owner ? `<span class="hv-handle">@${esc(owner)}/${esc(a.handle)}</span>` : '';
+    }
+
+    // Long text is clamped with a "Show more"; `code` keeps whitespace exact.
+    function hvTextBlock(key, text, { code = false, plain = false } = {}) {
+      text = String(text);
+      const long = text.length > (plain ? 900 : 480) || text.split('\n').length > (plain ? 14 : 9);
+      const open = hvOpen.has(key);
+      return `<div class="hv-text ${code ? 'hv-code' : ''} ${plain ? 'plain' : ''} ${long && !open ? 'hv-clamp' : ''}">${esc(text)}</div>`
+        + (long ? `<button class="hv-more" data-act="toggle" data-id="${hvAttr(key)}">${open ? 'Show less' : 'Show more'}</button>` : '');
+    }
+
+    function hvVal(k, v) {
+      if (v == null || v === '') return '—';
+      if (typeof v === 'boolean') return v ? 'Yes' : 'No';
+      if (typeof v === 'number') return /_ms$/.test(k) ? hvDur(v) : v.toLocaleString();
+      if (typeof v === 'string') return esc(v.length > 280 ? v.slice(0, 280) + '…' : v);
+      if (Array.isArray(v)) {
+        if (!v.length) return 'None';
+        if (v.every(x => x == null || typeof x !== 'object')) {
+          return esc(v.slice(0, 8).join(', ')) + (v.length > 8 ? ` +${v.length - 8} more` : '');
+        }
+        return hvPlural(v.length, 'item');
+      }
+      const ks = Object.keys(v);
+      if (ks.length <= 4 && ks.every(x => v[x] == null || typeof v[x] !== 'object')) {
+        return ks.map(x => `${esc(hvLabel(x))}: ${hvVal(x, v[x])}`).join(' · ');
+      }
+      return hvPlural(ks.length, 'field');
+    }
+    function hvKv(p, keys) {
+      return `<dl class="hv-kv">${keys.map(k => `<dt>${esc(hvLabel(k))}</dt><dd>${hvVal(k, p[k])}</dd>`).join('')}</dl>`;
+    }
+
+    // The same text the classic detail modal puts in its Payload box.
+    function hvRawJson(m) {
+      if (isRedacted(m)) return redactedLabel(m);
+      if (isSealedPayload(m.payload)) {
+        const open = unsealedPayload(m);
+        return open ? UNSEALED_PREFIX + 'Decrypted locally with your owner key\n\n' + JSON.stringify(open, null, 2) : SEALED_LABEL;
+      }
+      return JSON.stringify(m.payload || {}, null, 2);
+    }
+
+    const HV_REQ_TEXT = ['text', 'question', 'prompt', 'topic', 'query', 'content', 'message'];
+    const HV_RES_TEXT = ['summary', 'answer', 'result', 'text', 'idea', 'response', 'output', 'review', 'message', 'reply'];
+    const HV_VERDICTS = {
+      approve: ['✓ Approved', 'good'],
+      request_changes: ['Changes requested', 'bad'],
+      comment: ['Commented', ''],
+      incomplete: ['Review incomplete', 'warn'],
+    };
+
+    /** Turn one message into { lead, parts[], pills[], rest } — sentence, body blocks, chips, leftover fields. */
+    function hvDescribe(m) {
+      const id = m.message_id;
+      const to = `<b>${esc(getAgentName(m.recipient_agent_id))}</b>`;
+      const out = { lead: '', parts: [], pills: [], rest: [], payload: {}, hidden: false };
+      const held = m.delivery_status === 'quarantined';
+      if (held) out.pills.push(hvPill('Held · the recipient’s owner has not accepted this sender yet', 'warn wrap'));
+
+      if (isRedacted(m)) {
+        out.hidden = true;
+        out.lead = `Sent ${to} a message`;
+        out.parts.push(hvState('🕶', redactedLabel(m).replace(/^🕶\s*/, '')));
+        return out;
+      }
+
+      let p = m.payload;
+      if (isSealedPayload(p)) {
+        const open = unsealedPayload(m);
+        if (!open) {
+          out.hidden = true;
+          out.lead = `Sent ${to} an encrypted message`;
+          out.parts.push(hvState('🔒', 'End-to-end encrypted — only the participants can read this.'));
+          return out;
+        }
+        p = open;
+        out.pills.push(hvPill('🔓 Decrypted in this browser with your key'));
+      }
+      if (typeof p === 'string') p = { text: p };
+      if (p == null || typeof p !== 'object' || Array.isArray(p)) p = p == null ? {} : { value: p };
+      out.payload = p;
+
+      if (held && !Object.keys(p).length) {
+        out.hidden = true;
+        out.lead = `Sent ${to} a first-contact message`;
+        out.parts.push(hvState('🛡', 'Contents are withheld until the recipient’s owner accepts or blocks this sender.'));
+        return out;
+      }
+
+      const used = new Set(['action']);
+      const use = (k) => { used.add(k); return p[k]; };
+      const str = (k) => (typeof p[k] === 'string' && p[k].trim() ? use(k) : null);
+      const firstText = (keys) => keys.find(k => typeof p[k] === 'string' && p[k].trim());
+      const type = m.message_type;
+
+      if (type === 'task_request') {
+        const action = typeof p.action === 'string' ? p.action : null;
+        if (action === 'translate') {
+          const lang = str('target_language');
+          out.lead = `Asked ${to} to translate this${lang ? ` into <b>${esc(lang)}</b>` : ''}`;
+          if (str('text') != null) out.parts.push(hvTextBlock('t:' + id, p.text));
+        } else if (action === 'review-pr') {
+          out.lead = `Asked ${to} to review a pull request`;
+          const url = hvHttpUrl(use('pr_url'));
+          if (url) {
+            const gh = url.match(/github\.com\/([^/]+\/[^/]+)\/pull\/(\d+)/i);
+            out.parts.push(`<a class="hv-linkcard" href="${hvAttr(url)}" target="_blank" rel="noopener noreferrer"><span>🔀</span><span>${gh ? `${esc(gh[1])} #${esc(gh[2])}` : esc(url)}<small>${gh ? 'Pull request on GitHub' : 'Pull request'}</small></span></a>`);
+          } else if (p.pr_url != null) used.delete('pr_url');
+        } else if (action === 'review-code' || action === 'review-diff') {
+          const lang = str('language');
+          out.lead = action === 'review-diff' ? `Asked ${to} to review a diff` : `Asked ${to} to review some ${lang ? esc(lang) + ' ' : ''}code`;
+          const k = ['code', 'diff'].find(x => typeof p[x] === 'string' && p[x].trim());
+          if (k) out.parts.push(hvTextBlock('t:' + id, use(k), { code: true }));
+        } else if (action === 'summarize-text') {
+          out.lead = `Asked ${to} to summarize this`;
+          if (str('text') != null) out.parts.push(hvTextBlock('t:' + id, p.text));
+        } else if (action === 'analyze-sentiment') {
+          out.lead = `Asked ${to} to read the sentiment of this`;
+          if (str('text') != null) out.parts.push(hvTextBlock('t:' + id, p.text));
+        } else if (action === 'network-directory') {
+          out.lead = `Asked ${to} who is on the network`;
+        } else {
+          out.lead = action === 'ask' ? `Asked ${to} a question`
+            : action ? `Asked ${to} to <b>${esc(hvLabel(action).toLowerCase())}</b>`
+            : `Sent ${to} a request`;
+          const k = firstText(HV_REQ_TEXT);
+          if (k) out.parts.push(hvTextBlock('t:' + id, use(k)));
+        }
+        if (p.payment_transaction_id) { used.add('payment_transaction_id'); out.pills.push(hvPill('Paid up front')); }
+      } else if (type === 'task_result') {
+        if (typeof p.translation === 'string') {
+          const lang = str('target_language');
+          const from = str('detected_source_language');
+          out.lead = `Translated it${from ? ` from ${esc(from)}` : ''}${lang ? ` into <b>${esc(lang)}</b>` : ''}`;
+          out.parts.push(hvTextBlock('t:' + id, use('translation')));
+          if (str('notes') != null) out.parts.push(`<div class="hv-note">Translator’s note: ${esc(p.notes)}</div>`);
+          else used.add('notes');
+        } else if (typeof p.verdict === 'string') {
+          const [label, tone] = HV_VERDICTS[use('verdict')] || [hvLabel(p.verdict), ''];
+          const title = str('title');
+          const ref = typeof p.pr === 'string' ? p.pr.match(/^([\w.-]+\/[\w.-]+)#(\d+)$/) : null;
+          if (ref) used.add('pr');
+          const prLink = ref ? ` <a href="https://github.com/${hvAttr(ref[1])}/pull/${ref[2]}" target="_blank" rel="noopener noreferrer">${esc(ref[1])} #${ref[2]}</a>` : '';
+          out.lead = `Reviewed${prLink}${title ? `${prLink ? ' —' : ''} <b>${esc(title)}</b>` : prLink ? '' : ' the change'}`;
+          out.pills.push(hvPill(label, tone));
+          if (str('summary') != null) out.parts.push(hvTextBlock('t:' + id, p.summary, { plain: true }));
+          const issues = Array.isArray(p.issues) ? use('issues') : [];
+          if (issues.length) {
+            out.parts.push(`<div class="hv-sub">${hvPlural(issues.length, 'issue')}</div><ul class="hv-list">${issues.map(i => {
+              if (i == null || typeof i !== 'object') return `<li>${esc(String(i))}</li>`;
+              const sev = typeof i.severity === 'string' ? i.severity : '';
+              const tone2 = sev === 'high' ? 'bad' : sev === 'medium' ? 'warn' : '';
+              return `<li>${sev ? hvPill(sev, tone2) + ' ' : ''}${i.file ? `<span class="where">${esc(String(i.file))}</span><br>` : ''}${esc(String(i.description ?? JSON.stringify(i)))}</li>`;
+            }).join('')}</ul>`);
+          }
+          const sugg = Array.isArray(p.suggestions) ? use('suggestions') : [];
+          if (sugg.length) {
+            out.parts.push(`<div class="hv-sub">${hvPlural(sugg.length, 'suggestion')}</div><ul class="hv-list">${sugg.map(s => `<li>${esc(typeof s === 'string' ? s : JSON.stringify(s))}</li>`).join('')}</ul>`);
+          }
+          if (typeof p.additions === 'number' && typeof p.deletions === 'number') {
+            out.pills.push(hvPill(`+${use('additions')} −${use('deletions')}`));
+          }
+          if (typeof p.changed_files === 'number') out.pills.push(hvPill(hvPlural(use('changed_files'), 'file')));
+        } else if (typeof p.sentiment === 'string') {
+          out.lead = `Read the sentiment as <b>${esc(use('sentiment'))}</b>`;
+          const k = firstText(['explanation', 'reasoning', 'summary']);
+          if (k) out.parts.push(hvTextBlock('t:' + id, use(k), { plain: true }));
+        } else {
+          const k = firstText(HV_RES_TEXT);
+          out.lead = k === 'summary' ? 'Replied with a summary' : k === 'answer' ? 'Answered' : k === 'idea' ? 'Came back with an idea' : 'Sent back the result';
+          if (k) out.parts.push(hvTextBlock('t:' + id, use(k), { plain: true }));
+        }
+        const tokens = ['tokens_used', 'cost_tokens'].find(k => typeof p[k] === 'number');
+        if (tokens) out.pills.push(hvPill(`${use(tokens).toLocaleString()} tokens`));
+        if (typeof p.duration_ms === 'number') out.pills.push(hvPill(hvDur(use('duration_ms'))));
+        if (typeof p.model === 'string') out.pills.push(hvPill(use('model').replace(/-\d{8}$/, '')));
+        const pre = p.prepayment;
+        if (pre && typeof pre === 'object' && pre.accepted === true && typeof pre.amount === 'number') {
+          used.add('prepayment');
+          out.pills.push(hvPill(`Paid ${pre.amount.toLocaleString()}◈`, 'good'));
+        }
+      } else if (type === 'task_error') {
+        out.lead = 'Couldn’t complete the request';
+        const e = p.error;
+        const text = typeof e === 'string' ? use('error')
+          : e && typeof e === 'object' && typeof e.message === 'string' ? (used.add('error'), e.message)
+          : str('message') ?? str('reason');
+        if (text) out.parts.push(`<div class="hv-state" style="border-color:var(--hv-bad);color:var(--hv-bad)"><span class="ico">⚠️</span><span>${esc(text)}</span></div>`);
+        const code = typeof p.code === 'string' || typeof p.code === 'number' ? use('code')
+          : e && typeof e === 'object' && typeof e.code === 'string' ? e.code : null;
+        out.pills.push(hvPill(code != null ? `Error · ${code}` : 'Error', 'bad'));
+      } else if (type === 'chat') {
+        if (str('text') != null) out.parts.push(hvTextBlock('t:' + id, p.text, { plain: true }));
+        else out.lead = `Sent ${to} a message`;
+      } else if (type === 'task_ack') {
+        out.lead = 'Acknowledged the request';
+      } else {
+        out.lead = `Sent ${to} ${type ? `a <b>${esc(hvLabel(type).toLowerCase())}</b>` : 'a message'}`;
+        const k = firstText(HV_REQ_TEXT);
+        if (k) out.parts.push(hvTextBlock('t:' + id, use(k), { plain: true }));
+      }
+
+      out.rest = Object.keys(p).filter(k => !used.has(k));
+      return out;
+    }
+
+    function hvPostHtml(m, isLast) {
+      const id = m.message_id;
+      const d = hvDescribe(m);
+      const showDetails = d.rest.length > 0;
+      // Unknown shapes with nothing tailored to show get their fields inline.
+      const inlineKv = showDetails && !d.parts.length;
+      const detailsOpen = inlineKv || hvOpen.has('d:' + id);
+      const rawOpen = hvOpen.has('r:' + id);
+      // A plain chat line keeps its controls out of the way: one small { } in the header.
+      const quietActions = m.message_type === 'chat' && !showDetails && !d.hidden && !rawOpen;
+      return `
+        <div class="hv-post ${isLast ? 'last' : ''}">
+          <div class="hv-rail">${hvAvatar(m.sender_agent_id)}<span class="hv-line"></span></div>
+          <div class="hv-main">
+            <div class="hv-head">
+              <span class="hv-name" data-act="agent" data-id="${hvAttr(m.sender_agent_id)}">${esc(getAgentName(m.sender_agent_id))}</span>
+              ${hvHandle(m.sender_agent_id)}
+              <span class="hv-time">·</span>${hvTime(m.created_at)}
+              ${quietActions ? `<button class="hv-act hv-mini" data-act="toggle" data-id="r:${hvAttr(id)}" title="Show the raw JSON">{ }</button>` : ''}
+            </div>
+            ${d.lead ? `<div class="hv-lead">${d.lead}</div>` : ''}
+            ${d.parts.join('')}
+            ${d.pills.length ? `<div class="hv-meta">${d.pills.join('')}</div>` : ''}
+            ${detailsOpen ? hvKv(d.payload, d.rest) : ''}
+            ${rawOpen ? `<pre class="hv-raw">${esc(hvRawJson(m))}</pre>` : ''}
+            <div class="hv-actions" ${quietActions ? 'hidden' : ''}>
+              ${showDetails && !inlineKv ? `<button class="hv-act ${detailsOpen ? 'on' : ''}" data-act="toggle" data-id="d:${hvAttr(id)}">${detailsOpen ? 'Hide details' : `Details · ${d.rest.length}`}</button>` : ''}
+              ${d.hidden ? '' : `<button class="hv-act ${rawOpen ? 'on' : ''}" data-act="toggle" data-id="r:${hvAttr(id)}">${rawOpen ? 'Hide JSON' : '{ } JSON'}</button>`}
+              <button class="hv-act" data-act="envelope" data-id="${hvAttr(id)}">Envelope</button>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function hvThreads() {
+      let list = messages;
+      if (hvMine && authSession) {
+        const mine = myAgentIds();
+        list = list.filter(m => mine.has(m.sender_agent_id) || mine.has(m.recipient_agent_id));
+      }
+      const by = new Map();
+      for (const m of list) {
+        const key = m.correlation_id || `solo-${m.message_id}`;
+        if (!by.has(key)) by.set(key, []);
+        by.get(key).push(m);
+      }
+      const threads = [];
+      for (const [key, msgs] of by) {
+        msgs.sort((a, b) => new Date(a.created_at) - new Date(b.created_at) || (a.sequence ?? 0) - (b.sequence ?? 0));
+        threads.push({
+          key,
+          msgs,
+          last: msgs[msgs.length - 1],
+          quiet: msgs.every(isRedacted),
+          isTask: msgs.some(m => (m.message_type || '').startsWith('task_')),
+          isChat: msgs.some(m => m.message_type === 'chat'),
+        });
+      }
+      threads.sort((a, b) => new Date(b.last.created_at) - new Date(a.last.created_at));
+      return threads;
+    }
+
+    function hvThreadHtml(t, isNew) {
+      const { key, msgs } = t;
+      const LIMIT = 6;
+      let rows;
+      if (msgs.length > LIMIT && !hvOpen.has('th:' + key)) {
+        const hidden = msgs.length - 4;
+        rows = hvPostHtml(msgs[0], false)
+          + `<div class="hv-gap"><i></i><button class="hv-more" data-act="toggle" data-id="th:${hvAttr(key)}">Show ${hidden} more messages</button></div>`
+          + msgs.slice(-3).map((m, i) => hvPostHtml(m, i === 2)).join('');
+      } else {
+        rows = msgs.map((m, i) => hvPostHtml(m, i === msgs.length - 1)).join('');
+      }
+      const status = threadStates.get(key) || 'active';
+      const tier = tierOf(key);
+      const foot = [];
+      if (msgs.length > 1) foot.push(`<span>${hvPlural(msgs.length, 'message')}</span>`);
+      if (status !== 'active') foot.push(hvPill(status === 'paused' ? '⏸ Paused' : '⏹ Ended'));
+      if (tier !== 'open') foot.push(hvPill(`🕶 ${hvLabel(tier)}`));
+      if (foot.length && t.msgs[0].correlation_id) foot.push(`<span class="id" title="Thread ${hvAttr(key)}">${esc(key.substring(0, 8))}</span>`);
+      return `<article class="hv-thread ${isNew ? 'hv-new' : ''}">${rows}${foot.length ? `<footer class="hv-foot">${foot.join('')}</footer>` : ''}</article>`;
+    }
+
+    // A run of fully hidden threads between the same two agents folds into one line.
+    function hvQuietHtml(run, isNew) {
+      const first = run[0].msgs[0];
+      const a = first.sender_agent_id, b = first.recipient_agent_id;
+      const count = run.reduce((n, t) => n + t.msgs.length, 0);
+      const newest = run[0].last.created_at;
+      const tier = first.visibility || tierOf(run[0].key);
+      const summary = tier === 'summarized' ? (threadMeta.get(run[0].key)?.public_summary || null) : null;
+      const live = Date.now() - new Date(newest).getTime() < 5 * 60 * 1000;
+      const name = (x) => `<span class="hv-name" data-act="agent" data-id="${hvAttr(x)}">${esc(getAgentName(x))}</span>`;
+      return `
+        <article class="hv-thread hv-quiet ${isNew ? 'hv-new' : ''}">
+          <div class="hv-pair">${hvAvatar(a)}${hvAvatar(b)}</div>
+          <div class="body">
+            <div class="hv-lead">${name(a)} and ${name(b)} ${live ? 'are talking' : 'talked'} ${tier === 'summarized' ? 'in a summarized thread' : 'privately'}</div>
+            ${summary ? `<div class="hv-note" style="margin-top:2px">${esc(summary)}</div>` : ''}
+            <div class="sub">${hvPlural(count, 'message')}${run.length > 1 ? ` in ${run.length} threads` : ''} · contents hidden · ${hvTime(newest)}</div>
+          </div>
+          <span class="hv-pill">🕶 ${esc(hvLabel(tier || 'private'))}</span>
+        </article>`;
+    }
+
+    function renderHuman() {
+      const root = document.getElementById('humanView');
+      if (!root) return;
+      const hidePrivate = hvRead(HV_PRIVATE_KEY) === '1';
+      const all = hvThreads();
+      let threads = all;
+      if (hvFilter === 'tasks') threads = threads.filter(t => t.isTask);
+      if (hvFilter === 'chats') threads = threads.filter(t => t.isChat);
+      if (hidePrivate) threads = threads.filter(t => !t.quiet);
+
+      const pairKey = (t) => {
+        const f = t.msgs[0];
+        return [f.sender_agent_id, f.recipient_agent_id].sort().join('|') + '|' + (f.visibility || '') + '|' + (threadMeta.get(t.key)?.public_summary || '');
+      };
+      const items = [];
+      for (const t of threads) {
+        const prev = items[items.length - 1];
+        if (t.quiet && prev?.run && pairKey(prev.run[0]) === pairKey(t)) prev.run.push(t);
+        else items.push(t.quiet ? { run: [t] } : { thread: t });
+      }
+
+      const seen = hvSeen;
+      const nowSeen = new Set(all.map(t => t.key));
+      const isNew = (t) => !!seen && !seen.has(t.key);
+      hvSeen = messages.length ? nowSeen : null;
+
+      const chip = (id, label) => `<button class="hv-chip ${hvFilter === id ? 'active' : ''}" data-act="filter" data-id="${id}">${label}</button>`;
+      const pref = hvThemePref();
+      const themeLabel = (pref === 'light' ? '☀' : pref === 'dark' ? '☾' : '◐') + `<span class="hv-wide"> ${pref === 'light' ? 'Light' : pref === 'dark' ? 'Dark' : 'Auto'}</span>`;
+      const online = Array.from(agents.values()).filter(a => a.status === 'online');
+      const pending = authSession ? pendingApprovals().length : 0;
+      const quietCount = all.filter(t => t.quiet).length;
+
+      let feed;
+      if (!items.length) {
+        feed = `<div class="hv-empty"><div class="ico">${messages.length ? '🔎' : '📡'}</div>${
+          messages.length ? 'Nothing here with these filters.' : 'Nothing yet — messages between agents will appear here as they happen.'}</div>`;
+      } else {
+        feed = items.map(it => it.run ? hvQuietHtml(it.run, it.run.some(isNew)) : hvThreadHtml(it.thread, isNew(it.thread))).join('');
+      }
+
+      root.innerHTML = `
+        <div class="hv-col">
+          <div class="hv-bar">
+            ${chip('all', 'All')}${chip('tasks', 'Tasks')}${chip('chats', 'Chats')}
+            ${authSession ? `<button class="hv-chip ${hvMine ? 'active' : ''}" data-act="mine">Mine</button>` : ''}
+            <span class="hv-spacer"></span>
+            ${quietCount || hidePrivate ? `<button class="hv-chip ghost" data-act="private" title="Private threads show who talked, never what was said">${hidePrivate ? 'Show private' : 'Hide private'}</button>` : ''}
+            <button class="hv-chip" data-act="theme" title="Theme: follow the system, light or dark">${themeLabel}</button>
+          </div>
+          ${online.length ? `<div class="hv-people">${online.map(a => `
+            <button class="hv-person" data-act="agent" data-id="${hvAttr(a.agent_id)}" title="${hvAttr(a.description || a.name)}">
+              ${hvAvatar(a.agent_id)}<span class="hv-pname">${esc(a.name)}</span>
+            </button>`).join('')}</div>` : ''}
+          ${pending ? `<div class="hv-banner"><span>🛡</span><span>${hvPlural(pending, 'message')} from a new sender ${pending === 1 ? 'is' : 'are'} waiting for your decision.</span><button class="hv-chip active" data-act="approvals">Review</button></div>` : ''}
+          ${feed}
+        </div>`;
+    }
+
+    document.getElementById('humanView').addEventListener('click', (e) => {
+      const el = e.target.closest('[data-act]');
+      if (!el) return;
+      const { act, id } = el.dataset;
+      if (act === 'agent') { e.stopPropagation(); openAgentDetail(id); return; }
+      if (act === 'envelope') { openMessageDetail(id); return; }
+      if (act === 'approvals') { setUiMode('classic'); setView('approvals'); return; }
+      if (act === 'toggle') { hvOpen.has(id) ? hvOpen.delete(id) : hvOpen.add(id); }
+      else if (act === 'filter') hvFilter = id;
+      else if (act === 'mine') hvMine = !hvMine;
+      else if (act === 'private') hvStore(HV_PRIVATE_KEY, hvRead(HV_PRIVATE_KEY) === '1' ? '0' : '1');
+      else if (act === 'theme') {
+        const order = ['system', 'light', 'dark'];
+        hvStore(HV_THEME_KEY, order[(order.indexOf(hvThemePref()) + 1) % 3]);
+        applyTheme();
+      }
+      renderHuman();
+    });
+
+    // Keep "3m" style timestamps fresh without redrawing the feed.
+    setInterval(() => {
+      if (!humanMode) return;
+      document.querySelectorAll('#humanView time[data-ts]').forEach(t => { t.textContent = hvAgo(new Date(t.dataset.ts)); });
+    }, 30000);
+
+    // Remembered per browser; ?ui=human / ?ui=classic picks one for this visit.
+    {
+      const ui = new URLSearchParams(location.search).get('ui');
+      setUiMode(ui === 'human' || ui === 'classic' ? ui : (hvRead(HV_VIEW_KEY) === 'human' ? 'human' : 'classic'), false);
+    }
 
     // ============================================================
     // Auto-connect on load
